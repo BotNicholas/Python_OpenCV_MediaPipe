@@ -6,12 +6,14 @@ Before you run the scripts you need to install the following libraries
 * `opencv-python`
 * `mediapipe`
 * `pyautogui`
+* `pyvirtualcam`
 
 Just run the following commands:
 ```bash
 pip install opencv-python
 pip install mediapipe
 pip install pyautogui
+pip install pyvirtualcam
 ```
 
 # Useful links

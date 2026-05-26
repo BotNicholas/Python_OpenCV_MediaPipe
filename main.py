@@ -2,14 +2,15 @@ import cv2
 import mediapipe as mp
 import math
 import pyautogui as pag
+import pyvirtualcam as vc
 
 # Mesh gives us 468 face points
 # These are Eyes points
 # RIGHT_EYE = [33, 7, 163, 144, 145, 153, 154, 155, 133, 173, 157, 158, 159, 160, 161, 246]
 # LEFT_EYE = [362, 382, 381, 380, 374, 373, 390, 249, 263, 466, 388, 387, 386, 385, 384, 398]
 
-# BLINK_RATIO_THRESHOLD = 5.0
-BLINK_RATIO_THRESHOLD = 10.0
+BLINK_RATIO_THRESHOLD = 5.0
+# BLINK_RATIO_THRESHOLD = 8.0
 
 BUTTON_TO_PRESS='g'
 
@@ -62,6 +63,11 @@ def blink_ratio(landmarks, w, h):
 
 cap = cv2.VideoCapture(0)
 
+# Virtual camera settings - needed for video calls
+width = 1280
+height = 720
+fps = 30
+
 face_mesh = mp_face_mesh.FaceMesh(
     max_num_faces=1,
     refine_landmarks=True,
@@ -69,39 +75,46 @@ face_mesh = mp_face_mesh.FaceMesh(
     min_tracking_confidence=0.5
 )
 
-while True:
-    success, frame = cap.read()
+with vc.Camera(width=width, height=height, fps=fps) as cam:
+    while True:
+        success, frame = cap.read()
 
-    if not success:
-        break
+        if not success:
+            break
 
-    frame = cv2.flip(frame, 1)
-    h, w, _ = frame.shape
+        frame = cv2.flip(frame, 1)
+        h, w, _ = frame.shape
 
-    rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-    results = face_mesh.process(rgb)
+        rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+        results = face_mesh.process(rgb)
 
-    if results.multi_face_landmarks:
-        landmarks = results.multi_face_landmarks[0].landmark
+        if results.multi_face_landmarks:
+            landmarks = results.multi_face_landmarks[0].landmark
 
-        ratio = blink_ratio(landmarks, w, h)
+            ratio = blink_ratio(landmarks, w, h)
 
-        if ratio is not None:
-            if ratio > BLINK_RATIO_THRESHOLD:
-                eye_closed = True
-            else:
-                if eye_closed:
-                    pag.press(BUTTON_TO_PRESS)
-                    blink_count += 1
-                    eye_closed = False
+            if ratio is not None:
+                if ratio > BLINK_RATIO_THRESHOLD:
+                    eye_closed = True
+                else:
+                    if eye_closed:
+                        pag.press(BUTTON_TO_PRESS)
+                        blink_count += 1
+                        eye_closed = False
 
-            cv2.putText(frame, f"Ratio: {ratio:.2f}", (30, 40), cv2.FONT_HERSHEY_SIMPLEX, 1, (255, 255, 255), 2)
-            cv2.putText(frame, f"Blinks: {blink_count}", (30, 80), cv2.FONT_HERSHEY_SIMPLEX, 1, (255, 255, 255), 2)
+                cv2.putText(frame, f"Ratio: {ratio:.2f}", (30, 40), cv2.FONT_HERSHEY_SIMPLEX, 1, (255, 255, 255), 2)
+                cv2.putText(frame, f"Blinks: {blink_count}", (30, 80), cv2.FONT_HERSHEY_SIMPLEX, 1, (255, 255, 255), 2)
 
-    cv2.imshow("Blink Detection", frame)
+        cv2.imshow("Blink Detection", frame)
 
-    if cv2.waitKey(1) == ord("q"):
-        break
+        output = cv2.resize(frame, (width, height))
+        output_rgb = cv2.cvtColor(output, cv2.COLOR_BGR2RGB)
+
+        cam.send(output_rgb)
+        cam.sleep_until_next_frame()
+
+        if cv2.waitKey(1) == ord("q"):
+            break
 
 cap.release()
 face_mesh.close()
