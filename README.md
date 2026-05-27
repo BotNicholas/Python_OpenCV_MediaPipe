@@ -13,6 +13,10 @@ pip install opencv-python
 pip install mediapipe
 pip install pyautogui
 ```
+Or just run
+```bash]
+pip install -r requirements.txt
+```
 
 # Useful links
 * https://kh-monib.medium.com/title-gaze-tracking-with-opencv-and-mediapipe-318ac0c9c2c3
